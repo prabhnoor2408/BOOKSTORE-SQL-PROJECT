@@ -81,3 +81,82 @@ SELECT * FROM Books ORDER BY price DESC LIMIT 1;
 
 -- 7) Show all customers who ordered more than 1 quantity of a book:
 SELECT customer_id FROM Orders WHERE quantity>1;
+
+-- 8) Retrieve all orders where the total amount exceeds $20:
+SELECT * FROM Orders WHERE total_amount>20.00;
+
+-- 9) List all genres available in the Books table:
+SELEct DISTINCT genre FROM Books;
+
+-- 10) Find the book with the lowest stock:
+SELECT * FROM Books ORDER BY stock ASC LIMIT 1; 
+
+-- 11) Calculate the total revenue generated from all orders:
+SELECT SUM(total_amount) AS revenue FROM Orders;
+
+-- Advance Questions : 
+
+-- 1) Retrieve the total number of books sold for each genre:
+SELECT b.genre,SUM(o.quantity) AS quantity
+FROM Orders o LEFT JOIN Books b
+ON o.book_id=b.book_id
+GROUP BY b.genre;
+
+
+-- 2) Find the average price of books in the "Fantasy" genre:
+SELECT genre,ROUND(AVG(price),4) AS avg_price 
+FROM Books
+WHERE genre='Fantasy' 
+GROUP BY genre;
+
+
+-- 3) List customers who have placed at least 2 orders:
+SELECT c.name,COUNT(o.order_id) AS order_count
+FROM Orders o LEFT JOIN Customers c
+ON o.customer_id=c.customer_id
+GROUP BY c.name
+HAVING COUNT(o.order_id)>=2
+
+
+-- 4) Find the most frequently ordered book:
+SELECT title,book_count FROM(
+SELECT b.title,Count(o.book_id) AS book_count,
+DENSE_RANK() OVER(ORDER BY Count(o.book_id) DESC) AS rank
+FROM Orders o LEFT JOIN Books b
+ON b.book_id=o.book_id
+GROUP BY b.title
+ORDER BY book_Count DESC)
+WHERE rank=1;
+
+-- 5) Show the top 3 most expensive books of 'Fantasy' Genre :
+SELECT title,price FROM Books 
+WHERE genre='Fantasy'
+ORDER BY price DESC
+LIMIT 3
+
+-- 6) Retrieve the total quantity of books sold by each author:
+SELECT b.author,SUM(o.quantity) AS quantity_sold
+FROM Orders o LEFT JOIN Books b
+ON o.book_id=b.book_id
+GROUP BY b.author
+
+-- 7) List the cities where customers who spent over $30 are located:
+SELECT DISTINCT c.city,o.total_amount 
+FROM Orders o INNER JOIN Customers c
+On o.customer_id=c.customer_id
+WHERE o.total_amount>30.00;
+
+-- 8) Find the customer who spent the most on orders:
+SELECT c.name,SUM(o.total_amount)
+FROM Customers c RIGHT JOIN Orders o
+ON c.customer_id=o.customer_id
+GROUP BY c.name
+ORDER BY SUM(o.total_amount) DESC
+LIMIT 1;
+
+--9) Calculate the stock remaining after fulfilling all orders:
+SELECT title,total_stock,used_stock,(COALESCE(total_stock,0)-COALESCE(used_stock,0)) AS remaining_stock FROM(
+SELECT b.title,SUM(b.stock) AS total_stock ,SUM(o.quantity) AS used_stock 
+FROM Books b LEFT JOIN Orders o   
+ON b.book_id=o.book_id
+GROUP BY b.title);
